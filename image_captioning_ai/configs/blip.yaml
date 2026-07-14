@@ -1,0 +1,70 @@
+experiment_name: blip_finetune
+seed: 42
+model:
+  name: blip
+  pretrained_name: Salesforce/blip-image-captioning-base
+  freeze_vision_encoder: false
+  freeze_text_decoder: false
+  embedding:
+    type: transformer
+
+dataset:
+  name: coco                    # coco | flickr30k
+  root_dir: data/raw/coco
+  processed_csv: data/processed/coco_captions.csv
+  image_size: 384
+  max_caption_length: 40
+  tokenizer: blip
+  train_split: 0.8
+  val_split: 0.1
+  test_split: 0.1
+
+augmentation:
+  random_resized_crop: true
+  horizontal_flip: true
+  color_jitter: false
+  random_rotation_degrees: 0
+
+training:
+  batch_size: 8
+  num_epochs: 10
+  learning_rate: 1.0e-5
+  weight_decay: 0.05
+  grad_clip_norm: 1.0
+  mixed_precision: true
+  num_workers: 8
+  early_stopping_patience: 3
+  negatives_per_batch: 1        # in-batch hard negatives for ITM loss
+  scheduler:
+    type: cosine
+    warmup_steps: 200
+    min_lr: 1.0e-7
+
+loss:
+  type: blip_multitask
+  itc_weight: 1.0
+  itm_weight: 1.0
+  lm_weight: 1.0
+  contrastive_temperature: 0.07
+
+checkpoint:
+  dir: checkpoints/blip
+  save_best_metric: val_cider
+  save_every_epoch: false
+
+logging:
+  log_dir: logs/blip
+  sample_captions_per_epoch: 5
+
+evaluation:
+  metrics: [bleu1, bleu2, bleu3, bleu4, meteor, rouge_l, cider, spice]
+  decoding: [greedy, beam, nucleus]
+  beam_sizes: [3, 5]
+  retrieval_eval: true
+
+rl_finetune:
+  enabled: false
+  metric: cider
+  alpha: 0.7
+  learning_rate: 1.0e-6
+  num_epochs: 5

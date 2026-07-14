@@ -1,0 +1,39 @@
+services:
+  api:
+    build: .
+    image: image_captioning_ai:latest
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      - CAPTIONING_MODEL_CONFIG=configs/vit_gpt2.yaml
+      - CAPTIONING_MODEL_CHECKPOINT=checkpoints/vit_gpt2/best.pt
+    volumes:
+      - ./data:/workspace/data
+      - ./checkpoints:/workspace/checkpoints
+      - ./logs:/workspace/logs
+      - ./results:/workspace/results
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  app:
+    build: .
+    image: image_captioning_ai:latest
+    command: streamlit run src/app/streamlit_app.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/workspace/data
+      - ./checkpoints:/workspace/checkpoints
+    depends_on:
+      - api
+
+# GPU support requires the NVIDIA Container Toolkit on the host
+# (https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/).
+# On a CPU-only host, remove the `deploy.resources.reservations.devices`
+# block from the `api` service before running `docker compose up`.
