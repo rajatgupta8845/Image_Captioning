@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import os
+import tempfile
 import time
 from typing import Optional
 
@@ -69,7 +70,7 @@ async def caption(file: UploadFile = File(...), decoding: str = "beam", beam_siz
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid image file: {exc}") from exc
 
-    tmp_path = f"/tmp/_captioning_upload_{time.time_ns()}.jpg"
+    tmp_path = os.path.join(tempfile.gettempdir(), f"_captioning_upload_{time.time_ns()}.jpg")
     image.save(tmp_path)
     try:
         caption_text, confidence, inference_time = predict_image(
